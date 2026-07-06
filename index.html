@@ -136,6 +136,7 @@
   .status-pill.overdue{ background:var(--red-bg); color:var(--red); }
   .status-pill.soon{ background:var(--amber-bg); color:var(--amber); }
   .status-pill.ok{ background:var(--green-bg); color:var(--green); }
+  .status-pill.tracking{ background:var(--line-soft); color:var(--ink-soft); }
   .card-footer{ display:flex; gap:8px; margin-top:14px; }
 
   .empty{
@@ -243,7 +244,7 @@
 <script>
 (function(){
   // ⚠️ 部署步驟 3：將你 Google Apps Script 「網頁應用程式網址」貼喺呢度，頭尾嘅引號唔好刪
-  const API_URL = 'https://script.google.com/macros/s/AKfycbwdq0cwIRT2Y5QCTYSUlB3oF0dR59uxo9EvTHZXnb8HRvLiFSbt6P_fepPR9JWF8WBG/exec';
+  const API_URL = 'https://script.google.com/macros/s/AKfycbxJFOcvwIFZY6mKWyJ4x9hIWpvOpOOkDkm4nEbGFHx3CTgHbKZdKmAMxMq4o-rSExOK/exec';
 
   const state = { items: [], logs: [], filterCat: 'all', search: '', sort: 'nextAsc', loading: true };
   const $ = (s,root=document)=>root.querySelector(s);
@@ -273,13 +274,25 @@
     return d.toLocaleDateString('zh-HK',{year:'numeric',month:'2-digit',day:'2-digit'});
   }
   function statusOf(item){
+    if(!item.intervalDays) return 'tracking';
     const next = addDays(item.lastDate, item.intervalDays);
     const diff = daysBetween(todayStr(), next); // days until due, negative = overdue
     if(diff < 0) return 'overdue';
     if(diff <= 7) return 'soon';
     return 'ok';
   }
-  function nextDateOf(item){ return addDays(item.lastDate, item.intervalDays); }
+  function nextDateOf(item){
+    if(!item.intervalDays) return null;
+    return addDays(item.lastDate, item.intervalDays);
+  }
+  // 冇設定固定週期嘅項目：由歷史紀錄自動計返平均相隔幾多日（例如貓砂袋用幾耐先換一次）
+  function avgIntervalOf(itemId){
+    const dates = state.logs.filter(l=>l.itemId===itemId).map(l=>l.date).sort();
+    if(dates.length < 2) return null;
+    let diffs = [];
+    for(let i=1;i<dates.length;i++) diffs.push(daysBetween(dates[i-1], dates[i]));
+    return Math.round(diffs.reduce((a,b)=>a+b,0)/diffs.length);
+  }
 
   // ---------- storage (Google Sheet 透過 Apps Script API) ----------
   function apiConfigured(){
@@ -305,9 +318,10 @@
     state.loading = false;
   }
   function normalizeItem(r){
+    const iv = parseInt(r.intervalDays,10);
     return {
       id: String(r.id), name: String(r.name||''), category: String(r.category||''),
-      intervalDays: parseInt(r.intervalDays,10) || 1,
+      intervalDays: (r.intervalDays==='' || r.intervalDays===undefined || isNaN(iv)) ? null : iv,
       lastDate: String(r.lastDate||todayStr()), details: String(r.details||''),
       createdAt: r.createdAt
     };
@@ -330,13 +344,22 @@
 
   // ---------- gauge svg ----------
   function gaugeSvg(item){
+    const st = statusOf(item);
+    const r = 17, c = 2*Math.PI*r;
+    if(st === 'tracking'){
+      const elapsed = daysBetween(item.lastDate, todayStr());
+      return `<svg class="gauge" width="46" height="46" viewBox="0 0 46 46">
+        <circle cx="23" cy="23" r="${r}" fill="none" stroke="var(--line-soft)" stroke-width="4" stroke-dasharray="3 4"/>
+        <text x="23" y="27" text-anchor="middle" font-size="11" font-family="IBM Plex Mono, monospace" fill="var(--ink)">
+          ${elapsed}
+        </text>
+      </svg>`;
+    }
     const next = nextDateOf(item);
     const total = item.intervalDays || 1;
     const elapsed = daysBetween(item.lastDate, todayStr());
     let pct = Math.max(0, Math.min(1, elapsed/total));
-    const st = statusOf(item);
     const color = st==='overdue' ? 'var(--red)' : st==='soon' ? 'var(--amber)' : 'var(--green)';
-    const r = 17, c = 2*Math.PI*r;
     const dash = c*pct;
     return `<svg class="gauge" width="46" height="46" viewBox="0 0 46 46">
       <circle cx="23" cy="23" r="${r}" fill="none" stroke="var(--line-soft)" stroke-width="4"/>
@@ -349,7 +372,7 @@
     </svg>`;
   }
 
-  const statusLabel = { overdue:'已逾期', soon:'快到期', ok:'狀態良好' };
+  const statusLabel = { overdue:'已逾期', soon:'快到期', ok:'狀態良好', tracking:'持續記錄' };
 
   // ---------- rendering ----------
   function categories(){
@@ -358,12 +381,13 @@
   }
 
   function renderStats(){
-    const counts = { overdue:0, soon:0, ok:0 };
+    const counts = { overdue:0, soon:0, ok:0, tracking:0 };
     state.items.forEach(i=> counts[statusOf(i)]++ );
     $('#stats').innerHTML = `
       <div class="stat overdue"><div class="num mono">${counts.overdue}</div><div class="lbl">已逾期</div></div>
       <div class="stat soon"><div class="num mono">${counts.soon}</div><div class="lbl">7 日內到期</div></div>
       <div class="stat ok"><div class="num mono">${counts.ok}</div><div class="lbl">狀態良好</div></div>
+      <div class="stat"><div class="num mono">${counts.tracking}</div><div class="lbl">持續記錄（冇固定週期）</div></div>
     `;
   }
 
@@ -390,8 +414,9 @@
       return true;
     });
     const sort = state.sort;
+    const dueRank = (i)=> i.intervalDays ? daysBetween(todayStr(), nextDateOf(i)) : Infinity;
     list.sort((a,b)=>{
-      if(sort==='nextAsc') return daysBetween(todayStr(), nextDateOf(a)) - daysBetween(todayStr(), nextDateOf(b));
+      if(sort==='nextAsc') return dueRank(a) - dueRank(b);
       if(sort==='lastDesc') return b.lastDate.localeCompare(a.lastDate);
       if(sort==='lastAsc') return a.lastDate.localeCompare(b.lastDate);
       if(sort==='nameAsc') return a.name.localeCompare(b.name,'zh-Hant');
@@ -426,6 +451,12 @@
   function cardHtml(item){
     const st = statusOf(item);
     const next = nextDateOf(item);
+    const avg = avgIntervalOf(item.id);
+    const middleRows = item.intervalDays
+      ? `<div class="row"><span class="k">下次應做</span><span class="v">${fmt(next)}</span></div>
+         <div class="row"><span class="k">週期</span><span class="v">每 ${item.intervalDays} 日</span></div>`
+      : `<div class="row"><span class="k">平均相隔</span><span class="v">${avg!==null ? '約 '+avg+' 日' : '紀錄未夠推算'}</span></div>
+         <div class="row"><span class="k">週期</span><span class="v">冇固定，持續記錄</span></div>`;
     return `
     <div class="card" data-id="${item.id}" tabindex="0">
       <div class="card-top">
@@ -438,8 +469,7 @@
       </div>
       <div class="card-dates">
         <div class="row"><span class="k">上次完成</span><span class="v">${fmt(item.lastDate)}</span></div>
-        <div class="row"><span class="k">下次應做</span><span class="v">${fmt(next)}</span></div>
-        <div class="row"><span class="k">週期</span><span class="v">每 ${item.intervalDays} 日</span></div>
+        ${middleRows}
       </div>
       <span class="status-pill ${st}">${statusLabel[st]}</span>
     </div>`;
@@ -469,8 +499,8 @@
             <datalist id="catlist">${categories().map(c=>`<option value="${escapeAttr(c)}">`).join('')}</datalist>
           </div>
           <div class="field">
-            <label>相隔幾多日要再做</label>
-            <input id="f_interval" type="number" min="1" placeholder="例如：90" value="${existing?existing.intervalDays:''}">
+            <label>相隔幾多日要再做（可留空）</label>
+            <input id="f_interval" type="number" min="1" placeholder="留空 = 冇固定週期，只記錄歷史" value="${existing&&existing.intervalDays?existing.intervalDays:''}">
           </div>
         </div>
         <div class="field">
@@ -508,11 +538,12 @@
     $('#f_save', overlay).onclick = async ()=>{
       const name = $('#f_name',overlay).value.trim();
       const category = $('#f_cat',overlay).value.trim();
-      const interval = parseInt($('#f_interval',overlay).value,10);
+      const intervalRaw = $('#f_interval',overlay).value.trim();
+      const interval = intervalRaw==='' ? null : parseInt(intervalRaw,10);
       const last = $('#f_last',overlay).value;
       const details = $('#f_details',overlay).value.trim();
       if(!name){ toast('請輸入項目名稱'); return; }
-      if(!interval || interval<1){ toast('請輸入有效嘅相隔日數'); return; }
+      if(intervalRaw!=='' && (!interval || interval<1)){ toast('相隔日數要係大於 0 嘅數字，或者留空'); return; }
       if(!last){ toast('請選擇上一次完成日期'); return; }
 
       if(isEdit){
@@ -541,20 +572,24 @@
   function renderDetailModal(overlay, item){
     const logs = state.logs.filter(l=>l.itemId===item.id).sort((a,b)=> b.date.localeCompare(a.date));
     const st = statusOf(item);
+    const avg = avgIntervalOf(item.id);
+    const cycleText = item.intervalDays ? `每 ${item.intervalDays} 日一次` : '冇固定週期・持續記錄';
     overlay.innerHTML = `
       <div class="modal" style="max-width:560px;">
         <div class="detail-head">
           <div>
             <div class="eyebrow">${escapeHtml(item.category||'未分類')}</div>
             <h2>${escapeHtml(item.name)}</h2>
-            <div class="sub">${item.details? escapeHtml(item.details)+' · ' : ''}每 ${item.intervalDays} 日一次 · <span class="status-pill ${st}" style="margin-top:0;">${statusLabel[st]}</span></div>
+            <div class="sub">${item.details? escapeHtml(item.details)+' · ' : ''}${cycleText} · <span class="status-pill ${st}" style="margin-top:0;">${statusLabel[st]}</span></div>
           </div>
           <button class="btn btn-ghost btn-sm" id="d_edit">編輯</button>
         </div>
 
         <div class="row2">
           <div class="stat"><div class="lbl">上次完成</div><div class="num mono" style="font-size:16px;">${fmt(item.lastDate)}</div></div>
-          <div class="stat"><div class="lbl">下次應做</div><div class="num mono" style="font-size:16px;">${fmt(nextDateOf(item))}</div></div>
+          ${item.intervalDays
+            ? `<div class="stat"><div class="lbl">下次應做</div><div class="num mono" style="font-size:16px;">${fmt(nextDateOf(item))}</div></div>`
+            : `<div class="stat"><div class="lbl">歷史平均相隔</div><div class="num mono" style="font-size:16px;">${avg!==null? avg+' 日' : '紀錄未夠推算'}</div></div>`}
         </div>
 
         <div class="log-add">
