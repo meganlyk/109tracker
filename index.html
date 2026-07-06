@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>家事保養記錄</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-page:#DCE1DC;
+    --bg-card:#F1EEE3;
+    --bg-card-hover:#F7F5EC;
+    --ink:#232F29;
+    --ink-soft:#5B655D;
+    --line:#B9C0B6;
+    --line-soft:#CBD1C6;
+    --navy:#2B4A52;
+    --navy-deep:#1D373D;
+    --amber:#C1861F;
+    --amber-bg:#F3E4C4;
+    --red:#AE3A2C;
+    --red-bg:#F1DAD3;
+    --green:#4C7A52;
+    --green-bg:#DCE7DA;
+    --shadow: 0 1px 2px rgba(35,47,41,0.06), 0 6px 16px rgba(35,47,41,0.08);
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;}
+  html,body{
+    background:var(--bg-page);
+    color:var(--ink);
+    font-family:'IBM Plex Sans', sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .app{
+    max-width:1080px;
+    margin:0 auto;
+    padding:28px 20px 80px;
+  }
+  h1,h2,h3{ font-family:'Space Grotesk', sans-serif; margin:0; letter-spacing:-0.01em;}
+  .mono{ font-family:'IBM Plex Mono', monospace; }
+
+  /* ---------- Header ---------- */
+  header.top{
+    display:flex; align-items:flex-end; justify-content:space-between;
+    gap:16px; flex-wrap:wrap; margin-bottom:22px;
+  }
+  .brand{ display:flex; align-items:center; gap:12px; }
+  .brand-mark{
+    width:44px;height:44px;flex:none;
+  }
+  .brand h1{ font-size:26px; color:var(--navy-deep); }
+  .brand p{ margin:2px 0 0; font-size:13px; color:var(--ink-soft); font-family:'IBM Plex Mono',monospace;}
+  .btn{
+    appearance:none; border:none; cursor:pointer;
+    font-family:'IBM Plex Sans',sans-serif; font-weight:600; font-size:14px;
+    padding:11px 18px; border-radius:8px;
+    display:inline-flex; align-items:center; gap:8px;
+    transition:transform .12s ease, box-shadow .12s ease, background .15s ease;
+  }
+  .btn:active{ transform:translateY(1px); }
+  .btn-primary{ background:var(--navy-deep); color:#F1EEE3; box-shadow:var(--shadow);}
+  .btn-primary:hover{ background:var(--navy); }
+  .btn-ghost{ background:transparent; color:var(--navy-deep); border:1.5px solid var(--line); }
+  .btn-ghost:hover{ background:rgba(43,74,82,0.06); }
+  .btn-danger{ background:transparent; color:var(--red); border:1.5px solid var(--red-bg); }
+  .btn-danger:hover{ background:var(--red-bg); }
+  .btn-sm{ padding:7px 12px; font-size:12.5px; border-radius:6px; }
+  .btn:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, .card:focus-visible{
+    outline:2px solid var(--navy); outline-offset:2px;
+  }
+
+  /* ---------- Stats ---------- */
+  .stats{ display:flex; gap:10px; flex-wrap:wrap; margin-bottom:20px; }
+  .stat{
+    flex:1; min-width:140px;
+    background:var(--bg-card); border:1px solid var(--line-soft); border-radius:10px;
+    padding:12px 16px;
+  }
+  .stat .num{ font-family:'Space Grotesk',sans-serif; font-size:26px; font-weight:700; line-height:1;}
+  .stat .lbl{ font-size:12px; color:var(--ink-soft); margin-top:4px; }
+  .stat.overdue .num{ color:var(--red); }
+  .stat.soon .num{ color:var(--amber); }
+  .stat.ok .num{ color:var(--green); }
+
+  /* ---------- Controls ---------- */
+  .controls{
+    display:flex; gap:10px; flex-wrap:wrap; align-items:center;
+    margin-bottom:18px;
+  }
+  .search{
+    flex:1; min-width:180px;
+    background:var(--bg-card); border:1px solid var(--line-soft); border-radius:8px;
+    padding:9px 12px; font-size:14px; color:var(--ink); font-family:'IBM Plex Sans',sans-serif;
+  }
+  select.sortsel{
+    background:var(--bg-card); border:1px solid var(--line-soft); border-radius:8px;
+    padding:9px 12px; font-size:13.5px; color:var(--ink); font-family:'IBM Plex Sans',sans-serif;
+  }
+  .chips{ display:flex; gap:6px; flex-wrap:wrap; }
+  .chip{
+    padding:6px 12px; border-radius:999px; font-size:12.5px; cursor:pointer;
+    border:1px solid var(--line-soft); background:var(--bg-card); color:var(--ink-soft);
+    user-select:none;
+  }
+  .chip.active{ background:var(--navy-deep); color:#F1EEE3; border-color:var(--navy-deep); }
+
+  /* ---------- Grid / Cards ---------- */
+  .grid{
+    display:grid; grid-template-columns:repeat(auto-fill, minmax(260px,1fr));
+    gap:14px;
+  }
+  .card{
+    background:var(--bg-card); border:1px solid var(--line-soft); border-radius:12px;
+    padding:16px; cursor:pointer; position:relative;
+    box-shadow:var(--shadow); transition:transform .14s ease, background .14s ease;
+  }
+  .card:hover{ transform:translateY(-2px); background:var(--bg-card-hover); }
+  .card-top{ display:flex; justify-content:space-between; align-items:flex-start; gap:10px; }
+  .eyebrow{
+    font-size:11px; text-transform:uppercase; letter-spacing:.06em;
+    color:var(--ink-soft); font-family:'IBM Plex Mono',monospace;
+  }
+  .card h3{ font-size:17px; margin-top:6px; color:var(--ink); }
+  .card .details{ font-size:12.5px; color:var(--ink-soft); margin-top:3px; min-height:16px; }
+  .gauge{ flex:none; }
+  .card-dates{ margin-top:14px; display:flex; flex-direction:column; gap:4px; font-size:12.5px; }
+  .card-dates .row{ display:flex; justify-content:space-between; }
+  .card-dates .k{ color:var(--ink-soft); }
+  .card-dates .v{ font-family:'IBM Plex Mono',monospace; font-weight:500; }
+  .status-pill{
+    display:inline-block; font-size:11px; padding:3px 9px; border-radius:999px;
+    font-family:'IBM Plex Mono',monospace; margin-top:10px;
+  }
+  .status-pill.overdue{ background:var(--red-bg); color:var(--red); }
+  .status-pill.soon{ background:var(--amber-bg); color:var(--amber); }
+  .status-pill.ok{ background:var(--green-bg); color:var(--green); }
+  .card-footer{ display:flex; gap:8px; margin-top:14px; }
+
+  .empty{
+    text-align:center; padding:60px 20px; color:var(--ink-soft);
+    border:1.5px dashed var(--line); border-radius:12px;
+  }
+  .empty h3{ color:var(--ink); margin-bottom:6px; }
+
+  /* ---------- Modal ---------- */
+  .overlay{
+    position:fixed; inset:0; background:rgba(29,55,61,0.42);
+    display:flex; align-items:flex-start; justify-content:center;
+    padding:5vh 16px; overflow-y:auto; z-index:50;
+  }
+  .modal{
+    background:#FAF8F1; border-radius:14px; width:100%; max-width:520px;
+    padding:24px; box-shadow:0 20px 60px rgba(0,0,0,0.25);
+    animation:pop .15s ease;
+  }
+  @keyframes pop{ from{ transform:scale(.97); opacity:0;} to{ transform:scale(1); opacity:1;} }
+  .modal h2{ font-size:20px; color:var(--navy-deep); margin-bottom:4px;}
+  .modal .sub{ font-size:12.5px; color:var(--ink-soft); margin-bottom:18px; font-family:'IBM Plex Mono',monospace;}
+  .field{ margin-bottom:14px; }
+  .field label{ display:block; font-size:12.5px; font-weight:600; color:var(--ink); margin-bottom:5px; }
+  .field input, .field textarea, .field select{
+    width:100%; padding:10px 12px; border-radius:8px; border:1px solid var(--line-soft);
+    background:#fff; font-size:14px; font-family:'IBM Plex Sans',sans-serif; color:var(--ink);
+  }
+  .field textarea{ resize:vertical; min-height:60px; font-family:'IBM Plex Sans',sans-serif;}
+  .row2{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .modal-actions{ display:flex; justify-content:flex-end; gap:10px; margin-top:20px; }
+  .modal-actions.between{ justify-content:space-between; }
+
+  /* ---------- Detail / log ---------- */
+  .detail-head{ display:flex; justify-content:space-between; align-items:flex-start; gap:10px; margin-bottom:16px;}
+  .log-add{
+    display:flex; gap:8px; margin:16px 0 18px; align-items:flex-end; flex-wrap:wrap;
+  }
+  .log-add .field{ margin-bottom:0; flex:1; min-width:120px; }
+  .timeline{ display:flex; flex-direction:column; gap:0; max-height:320px; overflow-y:auto; }
+  .log-entry{
+    display:flex; gap:12px; padding:10px 0; border-bottom:1px solid var(--line-soft);
+  }
+  .log-entry:last-child{ border-bottom:none; }
+  .log-date{
+    font-family:'IBM Plex Mono',monospace; font-size:12.5px; font-weight:600; color:var(--navy-deep);
+    white-space:nowrap; padding-top:1px;
+  }
+  .log-note{ font-size:13.5px; color:var(--ink); flex:1; }
+  .log-note.empty-note{ color:var(--ink-soft); font-style:italic; }
+  .log-empty{ text-align:center; color:var(--ink-soft); font-size:13px; padding:20px 0; }
+
+  .toast{
+    position:fixed; bottom:24px; left:50%; transform:translateX(-50%);
+    background:var(--navy-deep); color:#F1EEE3; padding:11px 20px; border-radius:8px;
+    font-size:13.5px; box-shadow:var(--shadow); z-index:100; opacity:0; pointer-events:none;
+    transition:opacity .2s ease, transform .2s ease;
+  }
+  .toast.show{ opacity:1; transform:translateX(-50%) translateY(-4px); }
+
+  @media (max-width:520px){
+    .row2{ grid-template-columns:1fr; }
+    header.top{ align-items:flex-start; }
+  }
+  @media (prefers-reduced-motion: reduce){
+    *{ animation:none !important; transition:none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="top">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="22" cy="22" r="20" stroke="#2B4A52" stroke-width="2.4"/>
+        <path d="M22 10 L22 22 L30 27" stroke="#2B4A52" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="22" cy="22" r="2.6" fill="#C1861F"/>
+      </svg>
+      <div>
+        <h1>家事保養記錄</h1>
+        <p id="dateNow"></p>
+      </div>
+    </div>
+    <button class="btn btn-primary" id="btnAdd">＋ 新增項目</button>
+  </header>
+
+  <div class="stats" id="stats"></div>
+
+  <div class="controls">
+    <input class="search" id="search" type="text" placeholder="搜尋項目名稱或類型…">
+    <div class="chips" id="chips"></div>
+    <select class="sortsel" id="sortSel">
+      <option value="nextAsc">下次應做（最快優先）</option>
+      <option value="lastDesc">上次完成（最近優先）</option>
+      <option value="lastAsc">上次完成（最舊優先）</option>
+      <option value="nameAsc">名稱（A→Z）</option>
+    </select>
+  </div>
+
+  <div id="gridWrap"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  // ⚠️ 部署步驟 3：將你 Google Apps Script 「網頁應用程式網址」貼喺呢度，頭尾嘅引號唔好刪
+  const API_URL = 'https://script.google.com/macros/s/AKfycbwF0972uB1FVRxVrJ5HrrEvYtv_9PhpOUYFjRAcyiVHMx5GICBWiZrJZMfhCE15Igq2/exec';
+
+  const state = { items: [], logs: [], filterCat: 'all', search: '', sort: 'nextAsc', loading: true };
+  const $ = (s,root=document)=>root.querySelector(s);
+  const $$ = (s,root=document)=>Array.from(root.querySelectorAll(s));
+  const uid = ()=> Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+  const todayStr = ()=> new Date().toISOString().slice(0,10);
+
+  $('#dateNow').textContent = new Date().toLocaleDateString('zh-HK',{year:'numeric',month:'long',day:'numeric',weekday:'short'});
+
+  function toast(msg){
+    const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(t._h); t._h = setTimeout(()=>t.classList.remove('show'), 2200);
+  }
+
+  function daysBetween(a,b){
+    const A = new Date(a+'T00:00:00'), B=new Date(b+'T00:00:00');
+    return Math.round((B-A)/86400000);
+  }
+  function addDays(dateStr, n){
+    const d = new Date(dateStr+'T00:00:00');
+    d.setDate(d.getDate()+n);
+    return d.toISOString().slice(0,10);
+  }
+  function fmt(dateStr){
+    if(!dateStr) return '—';
+    const d = new Date(dateStr+'T00:00:00');
+    return d.toLocaleDateString('zh-HK',{year:'numeric',month:'2-digit',day:'2-digit'});
+  }
+  function statusOf(item){
+    const next = addDays(item.lastDate, item.intervalDays);
+    const diff = daysBetween(todayStr(), next); // days until due, negative = overdue
+    if(diff < 0) return 'overdue';
+    if(diff <= 7) return 'soon';
+    return 'ok';
+  }
+  function nextDateOf(item){ return addDays(item.lastDate, item.intervalDays); }
+
+  // ---------- storage (Google Sheet 透過 Apps Script API) ----------
+  function apiConfigured(){
+    return API_URL && API_URL.indexOf('http') === 0;
+  }
+
+  async function loadAll(){
+    if(!apiConfigured()){
+      state.items = []; state.logs = []; state.loading = false;
+      state.configError = true;
+      return;
+    }
+    try{
+      const res = await fetch(API_URL);
+      const data = await res.json();
+      state.items = (data.items||[]).map(normalizeItem);
+      state.logs = (data.logs||[]).map(normalizeLog);
+      state.configError = false;
+    }catch(e){
+      state.items = []; state.logs = [];
+      toast('讀取唔到資料，請檢查 API 網址同網絡連線');
+    }
+    state.loading = false;
+  }
+  function normalizeItem(r){
+    return {
+      id: String(r.id), name: String(r.name||''), category: String(r.category||''),
+      intervalDays: parseInt(r.intervalDays,10) || 1,
+      lastDate: String(r.lastDate||todayStr()), details: String(r.details||''),
+      createdAt: r.createdAt
+    };
+  }
+  function normalizeLog(r){
+    return { id:String(r.id), itemId:String(r.itemId), date:String(r.date), note:String(r.note||'') };
+  }
+  async function postAction(action, payload){
+    try{
+      // 用 text/plain 避免瀏覽器發送 CORS preflight（Apps Script 唔識回應 OPTIONS）
+      await fetch(API_URL, {
+        method:'POST',
+        headers:{ 'Content-Type':'text/plain;charset=utf-8' },
+        body: JSON.stringify(Object.assign({ action:action }, payload))
+      });
+    }catch(e){ toast('儲存失敗，請重試'); }
+  }
+  async function saveItems(){ await postAction('saveItems', { items: state.items }); }
+  async function saveLogs(){ await postAction('saveLogs', { logs: state.logs }); }
+
+  // ---------- gauge svg ----------
+  function gaugeSvg(item){
+    const next = nextDateOf(item);
+    const total = item.intervalDays || 1;
+    const elapsed = daysBetween(item.lastDate, todayStr());
+    let pct = Math.max(0, Math.min(1, elapsed/total));
+    const st = statusOf(item);
+    const color = st==='overdue' ? 'var(--red)' : st==='soon' ? 'var(--amber)' : 'var(--green)';
+    const r = 17, c = 2*Math.PI*r;
+    const dash = c*pct;
+    return `<svg class="gauge" width="46" height="46" viewBox="0 0 46 46">
+      <circle cx="23" cy="23" r="${r}" fill="none" stroke="var(--line-soft)" stroke-width="4"/>
+      <circle cx="23" cy="23" r="${r}" fill="none" stroke="${color}" stroke-width="4"
+        stroke-dasharray="${dash} ${c}" stroke-linecap="round"
+        transform="rotate(-90 23 23)"/>
+      <text x="23" y="27" text-anchor="middle" font-size="11" font-family="IBM Plex Mono, monospace" fill="var(--ink)">
+        ${daysBetween(todayStr(), next)}
+      </text>
+    </svg>`;
+  }
+
+  const statusLabel = { overdue:'已逾期', soon:'快到期', ok:'狀態良好' };
+
+  // ---------- rendering ----------
+  function categories(){
+    const set = new Set(state.items.map(i=>i.category).filter(Boolean));
+    return Array.from(set);
+  }
+
+  function renderStats(){
+    const counts = { overdue:0, soon:0, ok:0 };
+    state.items.forEach(i=> counts[statusOf(i)]++ );
+    $('#stats').innerHTML = `
+      <div class="stat overdue"><div class="num mono">${counts.overdue}</div><div class="lbl">已逾期</div></div>
+      <div class="stat soon"><div class="num mono">${counts.soon}</div><div class="lbl">7 日內到期</div></div>
+      <div class="stat ok"><div class="num mono">${counts.ok}</div><div class="lbl">狀態良好</div></div>
+    `;
+  }
+
+  function renderChips(){
+    const cats = categories();
+    let html = `<div class="chip ${state.filterCat==='all'?'active':''}" data-cat="all">全部</div>`;
+    cats.forEach(c=>{
+      html += `<div class="chip ${state.filterCat===c?'active':''}" data-cat="${escapeAttr(c)}">${escapeHtml(c)}</div>`;
+    });
+    $('#chips').innerHTML = html;
+    $$('.chip', $('#chips')).forEach(el=> el.onclick = ()=>{ state.filterCat = el.dataset.cat; render(); });
+  }
+
+  function escapeHtml(s){ return (s||'').replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+  function escapeAttr(s){ return escapeHtml(s); }
+
+  function filteredSorted(){
+    let list = state.items.filter(i=>{
+      if(state.filterCat!=='all' && i.category !== state.filterCat) return false;
+      if(state.search){
+        const q = state.search.toLowerCase();
+        if(!(i.name.toLowerCase().includes(q) || (i.category||'').toLowerCase().includes(q) || (i.details||'').toLowerCase().includes(q))) return false;
+      }
+      return true;
+    });
+    const sort = state.sort;
+    list.sort((a,b)=>{
+      if(sort==='nextAsc') return daysBetween(todayStr(), nextDateOf(a)) - daysBetween(todayStr(), nextDateOf(b));
+      if(sort==='lastDesc') return b.lastDate.localeCompare(a.lastDate);
+      if(sort==='lastAsc') return a.lastDate.localeCompare(b.lastDate);
+      if(sort==='nameAsc') return a.name.localeCompare(b.name,'zh-Hant');
+      return 0;
+    });
+    return list;
+  }
+
+  function renderGrid(){
+    const wrap = $('#gridWrap');
+    if(state.loading){
+      wrap.innerHTML = `<div class="empty">載入中…</div>`;
+      return;
+    }
+    if(state.configError){
+      wrap.innerHTML = `<div class="empty"><h3>未設定 Google Sheet API</h3><p>請打開 index.html，喺 &lt;script&gt; 頭幾行將 <span class="mono">API_URL</span> 改成你 Google Apps Script 部署出嚟嘅網頁應用程式網址。</p></div>`;
+      return;
+    }
+    const list = filteredSorted();
+    if(state.items.length===0){
+      wrap.innerHTML = `<div class="empty"><h3>未有任何項目</h3><p>按右上角「＋ 新增項目」開始記錄第一項家事保養，例如冷氣機 filter 或洗衣機 clean mode。</p></div>`;
+      return;
+    }
+    if(list.length===0){
+      wrap.innerHTML = `<div class="empty"><h3>搵唔到相關項目</h3><p>試下改變搜尋字眼或篩選類別。</p></div>`;
+      return;
+    }
+    wrap.innerHTML = `<div class="grid">${list.map(cardHtml).join('')}</div>`;
+    $$('.card', wrap).forEach(el=> el.onclick = ()=> openDetail(el.dataset.id));
+  }
+
+  function cardHtml(item){
+    const st = statusOf(item);
+    const next = nextDateOf(item);
+    return `
+    <div class="card" data-id="${item.id}" tabindex="0">
+      <div class="card-top">
+        <div>
+          <div class="eyebrow">${escapeHtml(item.category||'未分類')}</div>
+          <h3>${escapeHtml(item.name)}</h3>
+          ${item.details ? `<div class="details">${escapeHtml(item.details)}</div>` : ''}
+        </div>
+        ${gaugeSvg(item)}
+      </div>
+      <div class="card-dates">
+        <div class="row"><span class="k">上次完成</span><span class="v">${fmt(item.lastDate)}</span></div>
+        <div class="row"><span class="k">下次應做</span><span class="v">${fmt(next)}</span></div>
+        <div class="row"><span class="k">週期</span><span class="v">每 ${item.intervalDays} 日</span></div>
+      </div>
+      <span class="status-pill ${st}">${statusLabel[st]}</span>
+    </div>`;
+  }
+
+  function render(){
+    renderStats(); renderChips(); renderGrid();
+  }
+
+  // ---------- add / edit item modal ----------
+  function openItemForm(existing){
+    const isEdit = !!existing;
+    const overlay = document.createElement('div');
+    overlay.className = 'overlay';
+    overlay.innerHTML = `
+      <div class="modal">
+        <h2>${isEdit? '編輯項目' : '新增項目'}</h2>
+        <div class="sub">${isEdit? '更新項目資料' : '記錄咩項目、幾耐做一次'}</div>
+        <div class="field">
+          <label>項目名稱</label>
+          <input id="f_name" type="text" placeholder="例如：地下客廳冷氣 filter" value="${existing?escapeAttr(existing.name):''}">
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label>類型／分類</label>
+            <input id="f_cat" type="text" placeholder="例如：冷氣機" value="${existing?escapeAttr(existing.category||''):''}" list="catlist">
+            <datalist id="catlist">${categories().map(c=>`<option value="${escapeAttr(c)}">`).join('')}</datalist>
+          </div>
+          <div class="field">
+            <label>相隔幾多日要再做</label>
+            <input id="f_interval" type="number" min="1" placeholder="例如：90" value="${existing?existing.intervalDays:''}">
+          </div>
+        </div>
+        <div class="field">
+          <label>上一次完成日期</label>
+          <input id="f_last" type="date" value="${existing?existing.lastDate:todayStr()}">
+        </div>
+        <div class="field">
+          <label>備註（例如尺寸、型號）</label>
+          <textarea id="f_details" placeholder="例如：size 20x20 inch，濾網型號 XYZ">${existing?escapeHtml(existing.details||''):''}</textarea>
+        </div>
+        <div class="modal-actions between">
+          ${isEdit? `<button class="btn btn-danger" id="f_del">刪除項目</button>` : `<span></span>`}
+          <div style="display:flex;gap:10px;">
+            <button class="btn btn-ghost" id="f_cancel">取消</button>
+            <button class="btn btn-primary" id="f_save">${isEdit?'儲存':'新增'}</button>
+          </div>
+        </div>
+      </div>`;
+    document.body.appendChild(overlay);
+    overlay.addEventListener('click', e=>{ if(e.target===overlay) document.body.removeChild(overlay); });
+    $('#f_cancel', overlay).onclick = ()=> document.body.removeChild(overlay);
+
+    if(isEdit){
+      $('#f_del', overlay).onclick = async ()=>{
+        if(!confirm(`確定要刪除「${existing.name}」？此動作會一併刪除所有紀錄，無法復原。`)) return;
+        state.items = state.items.filter(i=>i.id!==existing.id);
+        state.logs = state.logs.filter(l=>l.itemId!==existing.id);
+        await Promise.all([saveItems(), saveLogs()]);
+        document.body.removeChild(overlay);
+        toast('已刪除項目');
+        render();
+      };
+    }
+
+    $('#f_save', overlay).onclick = async ()=>{
+      const name = $('#f_name',overlay).value.trim();
+      const category = $('#f_cat',overlay).value.trim();
+      const interval = parseInt($('#f_interval',overlay).value,10);
+      const last = $('#f_last',overlay).value;
+      const details = $('#f_details',overlay).value.trim();
+      if(!name){ toast('請輸入項目名稱'); return; }
+      if(!interval || interval<1){ toast('請輸入有效嘅相隔日數'); return; }
+      if(!last){ toast('請選擇上一次完成日期'); return; }
+
+      if(isEdit){
+        Object.assign(existing, { name, category, intervalDays:interval, lastDate:last, details });
+      } else {
+        state.items.push({ id:uid(), name, category, intervalDays:interval, lastDate:last, details, createdAt:Date.now() });
+      }
+      await saveItems();
+      document.body.removeChild(overlay);
+      toast(isEdit? '已更新項目' : '已新增項目');
+      render();
+    };
+  }
+
+  // ---------- detail / log modal ----------
+  function openDetail(itemId){
+    const item = state.items.find(i=>i.id===itemId);
+    if(!item) return;
+    const overlay = document.createElement('div');
+    overlay.className = 'overlay';
+    renderDetailModal(overlay, item);
+    document.body.appendChild(overlay);
+    overlay.addEventListener('click', e=>{ if(e.target===overlay) document.body.removeChild(overlay); });
+  }
+
+  function renderDetailModal(overlay, item){
+    const logs = state.logs.filter(l=>l.itemId===item.id).sort((a,b)=> b.date.localeCompare(a.date));
+    const st = statusOf(item);
+    overlay.innerHTML = `
+      <div class="modal" style="max-width:560px;">
+        <div class="detail-head">
+          <div>
+            <div class="eyebrow">${escapeHtml(item.category||'未分類')}</div>
+            <h2>${escapeHtml(item.name)}</h2>
+            <div class="sub">${item.details? escapeHtml(item.details)+' · ' : ''}每 ${item.intervalDays} 日一次 · <span class="status-pill ${st}" style="margin-top:0;">${statusLabel[st]}</span></div>
+          </div>
+          <button class="btn btn-ghost btn-sm" id="d_edit">編輯</button>
+        </div>
+
+        <div class="row2">
+          <div class="stat"><div class="lbl">上次完成</div><div class="num mono" style="font-size:16px;">${fmt(item.lastDate)}</div></div>
+          <div class="stat"><div class="lbl">下次應做</div><div class="num mono" style="font-size:16px;">${fmt(nextDateOf(item))}</div></div>
+        </div>
+
+        <div class="log-add">
+          <div class="field">
+            <label>新增紀錄日期</label>
+            <input id="d_logdate" type="date" value="${todayStr()}">
+          </div>
+          <div class="field" style="flex:2;">
+            <label>備註（可留空）</label>
+            <input id="d_lognote" type="text" placeholder="例如：換咗新濾網">
+          </div>
+          <button class="btn btn-primary btn-sm" id="d_logadd" style="height:38px;">✓ 標記完成</button>
+        </div>
+
+        <h3 style="font-size:14px;margin-bottom:8px;color:var(--ink-soft);font-family:'IBM Plex Mono',monospace;">歷史紀錄（${logs.length}）</h3>
+        <div class="timeline" id="d_timeline">
+          ${logs.length? logs.map(l=>`
+            <div class="log-entry">
+              <div class="log-date">${fmt(l.date)}</div>
+              <div class="log-note ${l.note?'':'empty-note'}">${l.note? escapeHtml(l.note) : '（無備註）'}</div>
+            </div>`).join('') : `<div class="log-empty">未有歷史紀錄</div>`}
+        </div>
+
+        <div class="modal-actions">
+          <button class="btn btn-ghost" id="d_close">關閉</button>
+        </div>
+      </div>`;
+
+    $('#d_close', overlay).onclick = ()=> document.body.removeChild(overlay);
+    $('#d_edit', overlay).onclick = ()=>{
+      document.body.removeChild(overlay);
+      openItemForm(item);
+    };
+    $('#d_logadd', overlay).onclick = async ()=>{
+      const date = $('#d_logdate',overlay).value;
+      const note = $('#d_lognote',overlay).value.trim();
+      if(!date){ toast('請選擇日期'); return; }
+      state.logs.push({ id:uid(), itemId:item.id, date, note });
+      if(date > item.lastDate || date===todayStr()){
+        // treat the newest logged date as the new "last done" if it's the most recent
+      }
+      const allDates = state.logs.filter(l=>l.itemId===item.id).map(l=>l.date);
+      item.lastDate = allDates.sort().slice(-1)[0];
+      await Promise.all([saveLogs(), saveItems()]);
+      toast('已記錄完成');
+      renderDetailModal(overlay, item);
+      render();
+    };
+  }
+
+  // ---------- events ----------
+  $('#btnAdd').onclick = ()=> openItemForm(null);
+  $('#search').oninput = (e)=>{ state.search = e.target.value; render(); };
+  $('#sortSel').onchange = (e)=>{ state.sort = e.target.value; render(); };
+
+  // ---------- init ----------
+  (async ()=>{
+    await loadAll();
+    render();
+  })();
+})();
+</script>
+</body>
+</html>
